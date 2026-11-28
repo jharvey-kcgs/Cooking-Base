@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 export const DB_NAME = 'cooking-base.db';
 
 // Bump this and add an `if (version === N)` block in migrateDb for every schema change.
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export const DEFAULT_CATEGORIES = [
   'Breakfast',
@@ -65,6 +65,21 @@ CREATE TABLE settings (
 );
 `;
 
+// v2: dinner meal plan. One row per planned night (date is the primary key).
+// recipeId goes NULL if the recipe is deleted; label keeps the title so the plan still reads.
+export const SCHEMA_V2 = `
+CREATE TABLE meal_plan (
+  date TEXT PRIMARY KEY NOT NULL,
+  kind TEXT NOT NULL,
+  recipeId INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+  label TEXT NOT NULL DEFAULT '',
+  side TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'planned',
+  locked INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_meal_plan_recipe ON meal_plan(recipeId);
+`;
+
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
   // Foreign keys are a per-connection setting, so this runs on every launch.
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -86,6 +101,13 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
       }
     });
     version = 1;
+  }
+
+  if (version === 1) {
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await txn.execAsync(SCHEMA_V2);
+    });
+    version = 2;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

@@ -17,7 +17,9 @@ import { getCategory } from '@/db/categories';
 import { createRecipe, deleteRecipe, getRecipe, setFavorite } from '@/db/recipes';
 import { recordRecipeViewed } from '@/db/recent';
 import { getRecipeTags } from '@/db/tags';
+import { getLastMade } from '@/db/mealPlan';
 import { getUnits } from '@/db/settings';
+import { formatMadeDate } from '@/services/dates';
 import {
   MAX_SERVINGS,
   MIN_SERVINGS,
@@ -40,6 +42,7 @@ export default function RecipeScreen() {
   const [categoryName, setCategoryName] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
+  const [lastMade, setLastMade] = useState<string | null>(null);
   const [units, setUnits] = useState<UnitSystem>('standard');
   const [servings, setServings] = useState(4);
   const [saving, setSaving] = useState(false);
@@ -53,11 +56,13 @@ export default function RecipeScreen() {
         const category = found ? await getCategory(db, found.categoryId) : null;
         const savedUnits = await getUnits(db);
         const savedTags = found ? await getRecipeTags(db, found.id) : [];
+        const made = found ? await getLastMade(db, found.id) : null;
         if (found) await recordRecipeViewed(db, found.id);
         if (!active) return;
         setRecipe(found);
         setUnits(savedUnits);
         setTags(savedTags);
+        setLastMade(made);
         // Reset the temporary scale whenever the saved recipe (re)loads.
         setServings(found?.servings ?? 4);
         setCategoryName(category?.name ?? '');
@@ -196,6 +201,9 @@ export default function RecipeScreen() {
       <Text style={[styles.meta, { color: colors.textMuted }]}>
         {[categoryName, recipe.isTemp ? 'TEMP copy' : ''].filter(Boolean).join(' · ')}
       </Text>
+      {lastMade ? (
+        <Text style={[styles.meta, { color: colors.textMuted }]}>Last made {formatMadeDate(lastMade)}</Text>
+      ) : null}
 
       {tags.length > 0 ? (
         <View style={styles.tagRow}>

@@ -1,9 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { clearRecentlyViewed } from '../db/recent';
+import { isISODate } from './dates';
+import { NIGHT_KINDS, NIGHT_STATUSES, type NightKind, type NightStatus } from '../types/plan';
 
 export const BACKUP_APP = 'cooking-base';
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 
 export type BackupIngredient = {
   quantity: number | null;
@@ -36,12 +38,23 @@ export type BackupRecipe = {
   updatedAt: number;
 };
 
+export type BackupNight = {
+  date: string;
+  kind: NightKind;
+  recipeId: number | null; // id inside this backup file
+  label: string;
+  side: string;
+  status: NightStatus;
+  locked: boolean;
+};
+
 export type Backup = {
   app: typeof BACKUP_APP;
   formatVersion: number;
   exportedAt: number;
   categories: BackupCategory[];
   recipes: BackupRecipe[];
+  mealPlan: BackupNight[]; // absent in version 1 files
 };
 
 export type DataStats = {
@@ -133,10 +146,29 @@ export async function buildBackup(db: SQLiteDatabase): Promise<Backup> {
     tagsByRecipe.set(recipeId, list);
   }
 
+  const planRows = await db.getAllAsync<{
+    date: string;
+    kind: string;
+    recipeId: number | null;
+    label: string;
+    side: string;
+    status: string;
+    locked: number;
+  }>('SELECT date, kind, recipeId, label, side, status, locked FROM meal_plan ORDER BY date');
+
   return {
     app: BACKUP_APP,
     formatVersion: BACKUP_FORMAT_VERSION,
     exportedAt: Date.now(),
+    mealPlan: planRows.map((n) => ({
+      date: n.date,
+      kind: n.kind as NightKind,
+      recipeId: n.recipeId,
+      label: n.label,
+      side: n.side,
+      status: n.status as NightStatus,
+      locked: n.locked === 1,
+    })),
     categories: categories.map((c) => ({ ...c, isDefault: c.isDefault === 1 })),
     recipes: recipeRows.map((r) => ({
       id: r.id,
@@ -240,12 +272,34 @@ export function parseBackup(text: string): Backup {
     };
   });
 
+  // Version 1 backups have no meal plan. Bad plan rows are skipped rather than failing the restore.
+  const recipeIdSet = new Set(recipes.map((r) => r.id));
+  const seenDates = new Set<string>();
+  const mealPlan: BackupNight[] = [];
+  if (Array.isArray(data.mealPlan)) {
+    for (const n of data.mealPlan as unknown[]) {
+      if (!isObj(n) || !isISODate(n.date) || seenDates.has(n.date)) continue;
+      if (!NIGHT_KINDS.includes(n.kind as NightKind)) continue;
+      seenDates.add(n.date);
+      mealPlan.push({
+        date: n.date,
+        kind: n.kind as NightKind,
+        recipeId: isNum(n.recipeId) && recipeIdSet.has(n.recipeId) ? n.recipeId : null,
+        label: isStr(n.label) ? n.label : '',
+        side: isStr(n.side) ? n.side : '',
+        status: NIGHT_STATUSES.includes(n.status as NightStatus) ? (n.status as NightStatus) : 'planned',
+        locked: n.locked === true,
+      });
+    }
+  }
+
   return {
     app: BACKUP_APP,
     formatVersion: data.formatVersion,
     exportedAt: isNum(data.exportedAt) ? data.exportedAt : Date.now(),
     categories,
     recipes,
+    mealPlan,
   };
 }
 
@@ -254,6 +308,7 @@ export type RestoreResult = { recipes: number; categories: number };
 // Replaces everything in the app with the backup, all-or-nothing.
 export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise<RestoreResult> {
   await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.runAsync('DELETE FROM meal_plan');
     await txn.runAsync('DELETE FROM recipes');
     await txn.runAsync('DELETE FROM tags');
     await txn.runAsync('DELETE FROM categories');
@@ -329,6 +384,19 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
           recipeMap.get(r.id) as number,
         );
       }
+    }
+
+    for (const n of backup.mealPlan) {
+      await txn.runAsync(
+        'INSERT INTO meal_plan (date, kind, recipeId, label, side, status, locked) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        n.date,
+        n.kind,
+        n.recipeId === null ? null : recipeMap.get(n.recipeId) ?? null,
+        n.label,
+        n.side,
+        n.status,
+        n.locked ? 1 : 0,
+      );
     }
   });
   return { recipes: backup.recipes.length, categories: backup.categories.length };

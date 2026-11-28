@@ -70,6 +70,7 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
   return (
     <DrawerContentScrollView {...props}>
       {item('Home', '/')}
+      {item('Meal Plan', '/plan')}
 
       <View style={styles.sectionRow}>
         <Text style={[styles.section, { color: colors.textMuted }]}>CATEGORIES</Text>

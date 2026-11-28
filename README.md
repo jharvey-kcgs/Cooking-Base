@@ -15,10 +15,11 @@ overview for anyone else looking at the repo.*
 7. [Servings & units](#7-servings--units)
 8. [Search, favorites, tags & recents](#8-search-favorites-tags--recents)
 9. [Backup & restore](#9-backup--restore)
-10. [Theme](#10-theme)
-11. [Known setup gotchas](#11-known-setup-gotchas)
-12. [TestFlight / Release readiness](#12-testflight--release-readiness)
-13. [Roadmap (genuinely open, not yet built)](#13-roadmap-genuinely-open-not-yet-built)
+10. [Meal plan](#10-meal-plan)
+11. [Theme](#11-theme)
+12. [Known setup gotchas](#12-known-setup-gotchas)
+13. [TestFlight / Release readiness](#13-testflight--release-readiness)
+14. [Roadmap (genuinely open, not yet built)](#14-roadmap-genuinely-open-not-yet-built)
 
 Cooking Base is a personal cookbook app for iOS (Android builds are
 configured but untested), part of the "Base" family alongside League Base,
@@ -48,6 +49,9 @@ Windows.
   category tiles — see [Search, favorites, tags & recents](#8-search-favorites-tags--recents)
 - JSON backup and restore through the native share sheet — see
   [Backup & restore](#9-backup--restore)
+- A **Meal Plan** for dinners in two-week windows: auto-suggest from what you
+  haven't made in the longest time, leftovers / eating-out / easy nights,
+  lock and swap, mark made, share with a partner — see [Meal plan](#10-meal-plan)
 - Light and dark themes, plus Data, FAQ, and About screens
 
 **Where this stands right now:** the core cookbook is built and has been
@@ -55,9 +59,9 @@ tested on a real device (including importing a ~94-recipe cookbook doc).
 Category management (add, rename, delete, drag-to-reorder) and cook mode
 are built and were checked on a device (cook mode still needs a real meal).
 Share (text, PDF, print) and the splash screen are built; Share was
-confirmed on a device. Share-to-app (Safari/Chrome → Cooking Base) is built
+confirmed on a device. The Meal Plan (phase 1) is built but untested on a device. Share-to-app (Safari/Chrome → Cooking Base) is built
 but needs a real build to test. Still open: TestFlight logistics — see
-[Section 13](#13-roadmap-genuinely-open-not-yet-built). Current
+[Section 14](#14-roadmap-genuinely-open-not-yet-built). Current
 version is whatever `version.json` says.
 
 ---
@@ -72,7 +76,7 @@ version is whatever `version.json` says.
   native module used so far (SQLite, file system, sharing, document picker)
   works in Expo Go. Share-to-app from the browser needs a real build — see [Gotcha #8](#gotcha-8-share-to-app-needs-a-development-build).
 - An **Apple Developer account** ($99/year) once you're past local testing
-  and moving toward TestFlight — see [Section 12](#12-testflight--release-readiness).
+  and moving toward TestFlight — see [Section 13](#13-testflight--release-readiness).
 
 ---
 
@@ -153,7 +157,8 @@ src/
       index.tsx                     Home: search, chips, recents, category tiles
       category/[id].tsx             Recipes in one category
       categories.tsx                Manage categories: add, rename, delete, drag to reorder
-      settings.tsx                  Theme + Units (+ link to Manage categories)
+      plan.tsx                      Meal Plan: two-week dinner list, suggest, share
+      settings.tsx                  Theme + Units + Meal plan options (+ link to Manage categories)
       data.tsx                      Stats, export/restore backup, delete TEMP/all
       faq.tsx                       Expandable questions
       about.tsx                     What the app is, version/build, data note
@@ -173,6 +178,7 @@ src/
     AppButton.tsx                   primary / secondary / danger, loading state
     ThemedInput.tsx                 Themed TextInput
     AddFab.tsx                      Floating "+" (optionally pre-selects a category)
+    NightEditor.tsx                 Meal Plan: tap a night -> menu / pick a meal / side dish
     RecipeRow.tsx                   Recipe card used by Home lists and search
     PlaceholderScreen.tsx           Simple centered title (kept for new stubs)
 
@@ -185,6 +191,8 @@ src/
     tags.ts                         Tag parsing, per-recipe tags, in-use list
     recent.ts                       "Recently viewed" history (stored in settings)
     settings.ts                     Key/value settings + units getter/setter
+    mealPlan.ts                     Meal plan nights, settings, easy meals, last made,
+                                     candidates, applySuggestions
 
   services/
     parseIngredient.ts              "1 1/2 cups flour" -> {quantity, unit, name}
@@ -195,7 +203,10 @@ src/
     backup.ts                       Build / validate / restore backups, data stats
     backupFiles.ts                  The thin file + share-sheet + picker layer
     recipeText.ts                   Pure builders: share text, printable HTML, PDF file name
-    shareRecipe.ts                  Thin layer: share text / share PDF / print
+    shareRecipe.ts                  Thin layer: share text / PDF / print (recipes and plans)
+    dates.ts                        Timezone-safe YYYY-MM-DD helpers
+    mealSuggest.ts                  Pure suggestion engine (rank, no repeats, out nights)
+    planText.ts                     Pure: plan share text, printable HTML, night titles
     sharedImport.ts                 Pure: decides what a shared link / text should do
     importers/
       fromUrl.ts                    Web page -> schema.org Recipe JSON-LD
@@ -206,6 +217,7 @@ src/
   state/importDraft.ts              Hands an import to the edit form (in memory)
   theme/                            colors.ts palettes, ThemeProvider (persisted)
   types/recipe.ts                   Shared types
+  types/plan.ts                     Night kinds / statuses / PlanNight
 
 scripts/bump-version.js             Version bumper
 app.config.js                       Dynamic Expo config (variants + version)
@@ -241,7 +253,8 @@ recipes(id, categoryId, title, servings, instructions, notes, sourceUrl,
 ingredients(id, recipeId, position, quantity, unit, name, rawText)
 tags(id, name UNIQUE)
 recipe_tags(recipeId, tagId)
-settings(key, value)        // theme, units, recentlyViewed
+settings(key, value)        // theme, units, recentlyViewed, plan* keys
+meal_plan(date PK 'YYYY-MM-DD', kind, recipeId NULL, label, side, status, locked)  // v2
 ```
 
 A few decisions worth knowing:
@@ -255,6 +268,8 @@ A few decisions worth knowing:
 - **Deleting a recipe cascades** to its ingredients and tag links
   (`ON DELETE CASCADE`); a TEMP copy's `parentId` is set to null if its
   original is deleted.
+- **Meal plan rows survive a deleted recipe:** `meal_plan.recipeId` is
+  `ON DELETE SET NULL` and `label` keeps the title, so the night still reads.
 - **`PRAGMA foreign_keys = ON` runs on every launch** — foreign keys are a
   per-connection setting in SQLite, not stored in the file.
 
@@ -472,17 +487,20 @@ Everything lives only on the phone, so the Data screen can export it all.
   the user confirms, then `restoreBackup` **replaces everything in a single
   transaction**. Ids are remapped on the way in (and `parentId` links fixed in
   a second pass), so a bad file changes nothing.
+- The meal plan is included; `recipeId`s are remapped like everything else.
+  Bad plan rows in a file are skipped rather than failing the restore.
 - Because ids change on restore, **Recently viewed history is cleared** by
   restore and by "Delete all recipes".
 
-Format (`formatVersion: 1`):
+Format (`formatVersion: 2`; version 1 files still restore, with an empty meal plan):
 
 ```
 { app: "cooking-base", formatVersion, exportedAt,
   categories: [{ id, name, sortOrder, isDefault }],
   recipes: [{ id, categoryId, title, servings, ingredients: [...],
               instructions: [...], notes, sourceUrl, isFavorite, isTemp,
-              parentId, tags: [...], createdAt, updatedAt }] }
+              parentId, tags: [...], createdAt, updatedAt }],
+  mealPlan: [{ date, kind, recipeId, label, side, status, locked }] }
 ```
 
 A backup made by a *newer* app version is refused with a clear message
@@ -490,7 +508,49 @@ rather than half-loaded.
 
 ---
 
-## 10. Theme
+## 10. Meal plan
+
+A separate screen (drawer > **Meal Plan**) for planning **dinners** in
+two-week windows. Strictly one dinner a night; no breakfast or lunch, and no
+grocery list (left out on purpose).
+
+- **Window:** 14 days, default start is the next Sunday (Sun–Sat ×2). ◀ ▶
+  move by two weeks; tap the date range to start on today, last Sunday, or next
+  Sunday. A finished window rolls forward automatically.
+- **A night can be:** a recipe, **Leftovers**, **Eating out**, or an **Easy
+  dinner** (free text like "Frozen pizza"; remembered, reusable, unlimited;
+  press and hold a chip to forget it).
+- **Tap a night** to open it: open recipe / start cooking, **✓ Mark as made**,
+  **✗ Didn't make it**, change meal, add a **side dish** (free text; the app
+  never suggests sides), lock/unlock, clear. Made/skipped is always a manual
+  tap — nothing is assumed.
+- **Suggest dinners:** *Fill empty nights* or *Redo all unlocked nights*.
+  Recipes are ranked by how long since they were last **made** (the full
+  history, not just last week), never-made first; a recipe that was planned
+  and skipped since it was last made comes up first. No repeats inside the
+  window, and not the same recipe two nights in a row when avoidable. Each
+  week gets **Settings > Meal plan > eating-out nights** (default 1, placed
+  Friday then Saturday). TEMP recipes are never suggested. Past nights, locked
+  nights, and nights marked made/skipped are never changed.
+- **Planning category:** Settings picks the category suggestions come from
+  (defaults to "Entrée", or All categories if there is none). The pick list in
+  the night editor can show every category.
+- **Last made** shows on each recipe (and in the pick list), taken from nights
+  marked *made*.
+- **Share** the plan as text, PDF, or print, using the same machinery as recipes.
+- **Deleted recipes:** the night keeps its title and shows "Recipe deleted — tap
+  to pick another".
+- **Code:** pure logic in `services/mealSuggest.ts`, `dates.ts`, `planText.ts`;
+  persistence in `db/mealPlan.ts`; UI in `(drawer)/plan.tsx` and
+  `components/NightEditor.tsx`. Settings keys: `planStart`,
+  `planCategoryId`, `planOutPerWeek`, `planEasyMeals`.
+
+Not built yet: favorites/tag filters for suggestions, and the "time to plan the
+new week" reminder notification (needs `expo-notifications`).
+
+---
+
+## 11. Theme
 
 Light and dark palettes live in `src/theme/colors.ts` (warm cream/orange for
 light, dark brown for dark, each with a `danger` color). `ThemeProvider`
@@ -501,7 +561,7 @@ palettes are fixed and were checked by eye in both modes.
 
 ---
 
-## 11. Known setup gotchas
+## 12. Known setup gotchas
 
 ### Gotcha #1: The `(drawer)` folder name matters, and stale template files bite
 
@@ -598,7 +658,7 @@ renumbered; deleted recipes are dropped from Recently viewed.
 
 ---
 
-## 12. TestFlight / Release readiness
+## 13. TestFlight / Release readiness
 
 Current status, as of this writing:
 
@@ -666,9 +726,11 @@ Release build.
 
 ---
 
-## 13. Roadmap (genuinely open, not yet built)
+## 14. Roadmap (genuinely open, not yet built)
 
 **Planned for v1**
+- **Meal plan, next:** favorites/tag filters for suggestions, and a local "time to plan the new week" reminder.
+- **Test the Meal plan on a device** (suggest, lock, mark made, share, backup round trip).
 - **Cook a real meal with cook mode** — drag-to-reorder and cook mode were checked on a device; a full cook is still to come.
 - **Test share-to-app on a real build** — built (see "Share-to-app" in Section
   6); confirm the extension shows up, a recipe page imports, and plain text works.
@@ -679,7 +741,7 @@ Release build.
 
 **Cut or parked**
 - Photo import (cut), in-app web search / browser (cut).
-- Grocery list (parked — might come back).
+- Grocery list (left out for good).
 - Cloud sync / accounts (maybe iCloud, later) and share-by-link (needs a
   backend).
 

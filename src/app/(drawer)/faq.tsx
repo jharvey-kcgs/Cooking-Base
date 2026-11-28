@@ -49,6 +49,22 @@ const FAQ: { q: string; a: string }[] = [
     a: 'Yes. On a recipe page, tap the Share button, then choose Cooking Base in the row of apps (tap More if you do not see it, and switch it on). The app opens, imports the page, and shows it for you to review before saving. You can also share plain recipe text, like one a friend texted you. If a site cannot be read, choose Paste recipe text instead.',
   },
   {
+    q: 'How does the Meal Plan work?',
+    a: 'Open Meal Plan from the menu. It shows two weeks of dinners (Sunday to Saturday by default). Tap a night to pick a recipe, Leftovers, Eating out, or an Easy dinner like frozen pizza. Tap Suggest dinners to fill the empty nights with recipes you have not made in the longest time. Nights you lock, nights in the past, and nights you marked are never changed.',
+  },
+  {
+    q: 'How do I mark a meal as made or skipped?',
+    a: 'Tap the night, then choose Mark as made or Didn\'t make it. It is always your tap, never automatic. A recipe you did not make stays eligible for suggestions, and each recipe shows Last made from the nights you marked.',
+  },
+  {
+    q: 'Can I add a side dish or change how many nights I eat out?',
+    a: 'Yes. Tap a night and choose Add side dish, then type whatever you like. The app never suggests sides. In Settings under Meal plan you can pick the category suggestions come from and how many eating-out nights to leave each week (0 to 3).',
+  },
+  {
+    q: 'How do I share the meal plan?',
+    a: 'On the Meal Plan screen tap Share, then choose text, PDF, or Print. It is the same list you see on screen, so you can send it to a partner.',
+  },
+  {
     q: 'How do I search for a recipe?',
     a: 'Use the search bar on the Home screen. It looks through titles, ingredients, notes, categories, and tags, and every word you type has to match, so "chicken beans" finds recipes with both. Results update as you type.',
   },

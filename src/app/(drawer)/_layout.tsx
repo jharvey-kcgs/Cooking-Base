@@ -17,6 +17,7 @@ export default function DrawerLayout() {
       }}
     >
       <Drawer.Screen name="index" options={{ title: 'Cooking Base' }} />
+      <Drawer.Screen name="plan" options={{ title: 'Meal Plan' }} />
       <Drawer.Screen name="category/[id]" options={{ title: 'Category' }} />
       <Drawer.Screen name="categories" options={{ title: 'Manage categories' }} />
       <Drawer.Screen name="settings" options={{ title: 'Settings' }} />
