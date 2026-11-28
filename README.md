@@ -430,6 +430,14 @@ check off; checks are not saved). **A− / A+** in the header picks one of five
 text sizes, remembered in settings key `cookTextSize`. Nothing in the database
 changes, and no migration was needed.
 
+### Source link
+
+A recipe can still keep a **source link** (the web page or doc it was imported
+from). It is saved with the recipe, included in backups, and editable in the
+edit form under SOURCE LINK, but it is **not shown on the recipe page and is
+not included when sharing as text, PDF, or print**. (Removing the field
+entirely would be a separate change: edit form, importers, and backup format.)
+
 ### Sharing
 
 The **Share** button on a recipe opens a menu: **Share as text**, **Share as
@@ -439,7 +447,8 @@ servings and your Metric / Standard setting), without the "(TEMP)" suffix.
 - **Text** goes through React Native's `Share`, so the phone's own share sheet
   offers Messages, Mail, Messenger, Facebook, Notes, AirDrop, and so on.
   Layout: title, category · servings, ingredients, numbered steps, notes,
-  source link, "Shared from Cooking Base".
+  "Shared from Cooking Base". The source link is deliberately left out of
+  text, PDF, and print.
 - **PDF** is built with `expo-print` from simple HTML (`buildRecipeHtml`),
   copied to a readable name (e.g. `Grandmas Cookies.pdf`), then handed to
   `expo-sharing` so it can be attached to a text, email, or message.

@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -286,17 +285,6 @@ export default function RecipeScreen() {
         </>
       ) : null}
 
-      {recipe.sourceUrl ? (
-        <>
-          {heading('SOURCE')}
-          <Text
-            style={[styles.body, { color: colors.primary }]}
-            onPress={() => recipe.sourceUrl && Linking.openURL(recipe.sourceUrl).catch(() => {})}
-          >
-            {recipe.sourceUrl}
-          </Text>
-        </>
-      ) : null}
 
       {scaled ? (
         <AppButton label={`Save scaled copy (${servings} servings)`} onPress={saveScaledCopy} loading={saving} style={styles.delete} />

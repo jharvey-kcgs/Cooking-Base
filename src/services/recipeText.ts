@@ -11,7 +11,6 @@ export type ShareableRecipe = {
   ingredients: string[];
   instructions: string[];
   notes: string;
-  sourceUrl: string | null;
   scaledFrom: number | null; // original servings if the user scaled it, else null
 };
 
@@ -29,7 +28,6 @@ export function prepareShareable(
     ingredients: recipe.ingredients.map((ing) => displayIngredient(ing, ratio, units)),
     instructions: recipe.instructions.map((step) => convertTemperatures(step, units)),
     notes: recipe.notes.trim(),
-    sourceUrl: recipe.sourceUrl,
     scaledFrom: servings !== recipe.servings ? recipe.servings : null,
   };
 }
@@ -50,7 +48,6 @@ export function buildRecipeText(r: ShareableRecipe): string {
     r.instructions.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
   }
   if (r.notes) lines.push('', 'NOTES', r.notes);
-  if (r.sourceUrl) lines.push('', `Source: ${r.sourceUrl}`);
   lines.push('', 'Shared from Cooking Base');
   return lines.join('\n');
 }
@@ -79,7 +76,6 @@ export function buildRecipeHtml(r: ShareableRecipe): string {
   ul, ol { margin: 0; padding-left: 22px; }
   li { margin-bottom: 6px; font-size: 16px; }
   p { font-size: 15px; margin: 0; white-space: pre-wrap; }
-  .source { word-break: break-all; }
   .footer { margin-top: 36px; color: #7A6A5F; font-size: 12px; }
 </style></head><body>
 <h1>${esc(r.title)}</h1>
@@ -88,7 +84,6 @@ ${r.scaledFrom !== null ? `<div class="meta">Scaled from ${r.scaledFrom} serving
 ${r.ingredients.length ? `<h2>INGREDIENTS</h2>${list('ul', r.ingredients)}` : ''}
 ${r.instructions.length ? `<h2>INSTRUCTIONS</h2>${list('ol', r.instructions)}` : ''}
 ${r.notes ? `<h2>NOTES</h2><p>${esc(r.notes)}</p>` : ''}
-${r.sourceUrl ? `<h2>SOURCE</h2><p class="source">${esc(r.sourceUrl)}</p>` : ''}
 <div class="footer">Shared from Cooking Base</div>
 </body></html>`;
 }
