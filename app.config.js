@@ -51,7 +51,10 @@ module.exports = ({ config }) => ({
       'expo-share-intent',
       {
         // Shows up in the Share sheet for web pages and plain text.
-        iosShareExtensionName: IS_STORE ? 'My Cooking Base' : 'Cooking Base',
+        // The Store name must NOT match the app's own Xcode target name
+        // ("MyCookingBase"), or EAS gives the app the extension's provisioning
+        // profile and the build fails. That is why it is not just "My Cooking Base".
+        iosShareExtensionName: IS_STORE ? 'Save to My Cooking Base' : 'Cooking Base',
         iosActivationRules: {
           NSExtensionActivationSupportsWebURLWithMaxCount: 1,
           NSExtensionActivationSupportsWebPageWithMaxCount: 1,
