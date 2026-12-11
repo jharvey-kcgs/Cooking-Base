@@ -37,6 +37,19 @@ function cleanText(value: unknown): string {
     .trim();
 }
 
+// Some recipe plugins leave punctuation behind when an ingredient has a note:
+// "butter (, melted)" or "apples ((Granny Smith), peeled)". Tidy those up.
+export function tidyIngredient(line: string): string {
+  let t = line;
+  t = t.replace(/\s*\(\s*,\s*([^()]*)\)\s*$/, ', $1'); // "sugar (, packed)" -> "sugar, packed"
+  t = t.replace(/\(\(([^()]*)\),\s*([^()]*)\)/g, '($1), $2'); // "((A), B)" -> "(A), B"
+  t = t.replace(/\(\s*,\s*/g, '('); // "(, packed) x" -> "(packed) x"
+  t = t.replace(/\(\s*\)/g, ''); // empty brackets
+  t = t.replace(/,(\s*,)+/g, ','); // ", ," -> ","
+  t = t.replace(/\s+,/g, ',').replace(/\s+\)/g, ')').replace(/\(\s+/g, '(');
+  return t.replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim();
+}
+
 function flattenInstructions(value: unknown): string[] {
   if (!value) return [];
   if (typeof value === 'string') {
@@ -96,7 +109,7 @@ export function extractRecipeFromHtml(html: string, sourceUrl: string | null): I
 
     const rawIngredients = recipe.recipeIngredient ?? recipe.ingredients;
     const ingredients = (Array.isArray(rawIngredients) ? rawIngredients : [rawIngredients])
-      .map(cleanText)
+      .map((i) => tidyIngredient(cleanText(i)))
       .filter(Boolean);
     const instructions = flattenInstructions(recipe.recipeInstructions);
 
