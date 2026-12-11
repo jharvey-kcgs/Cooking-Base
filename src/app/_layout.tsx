@@ -22,6 +22,7 @@ function RootStack() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
           headerShadowVisible: false,
+          statusBarStyle: mode === 'dark' ? 'light' : 'dark',
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.background },
         }}

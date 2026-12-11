@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Appearance } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { getSetting, setSetting } from '@/db/settings';
@@ -37,6 +38,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [db]);
+
+  // The app's own Light/Dark choice also tells iOS which appearance to use, so
+  // the status bar (clock, battery) and native header buttons match the app
+  // even when the phone itself is set the other way.
+  useEffect(() => {
+    Appearance.setColorScheme(mode);
+  }, [mode]);
 
   const setMode = useCallback(
     (next: ThemeMode) => {

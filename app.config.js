@@ -28,6 +28,9 @@ module.exports = ({ config }) => ({
     // write to a dynamic config.
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // Lets each screen set its own status bar style, so the clock and
+      // battery follow the app's Light/Dark choice (react-native-screens).
+      UIViewControllerBasedStatusBarAppearance: true,
     },
   },
   android: {
