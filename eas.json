@@ -30,8 +30,20 @@
     }
   },
   "submit": {
-    "uat": {},
-    "store": {},
-    "production": {}
+    "uat": {
+      "ios": {
+        "ascAppId": "6839050166"
+      }
+    },
+    "store": {
+      "ios": {
+        "ascAppId": "6839050647"
+      }
+    },
+    "production": {
+      "ios": {
+        "ascAppId": "6839050166"
+      }
+    }
   }
 }
