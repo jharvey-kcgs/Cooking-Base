@@ -45,6 +45,8 @@ module.exports = ({ config }) => ({
   },
   plugins: [
     'expo-router',
+    "expo-sharing",
+    "expo-status-bar",
     [
       'expo-share-intent',
       {

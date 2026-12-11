@@ -54,15 +54,15 @@ Windows.
   lock and swap, mark made, share with a partner — see [Meal plan](#10-meal-plan)
 - Light and dark themes, plus Data, FAQ, and About screens
 
-**Where this stands right now:** the core cookbook is built and has been
-tested on a real device (including importing a ~94-recipe cookbook doc).
-Category management (add, rename, delete, drag-to-reorder) and cook mode
-are built and were checked on a device (cook mode still needs a real meal).
-Share (text, PDF, print) and the splash screen are built; Share was
-confirmed on a device. The Meal Plan (phase 1) is built but untested on a device. Share-to-app (Safari/Chrome → Cooking Base) is built
-but needs a real build to test. Still open: TestFlight logistics — see
-[Section 14](#14-roadmap-genuinely-open-not-yet-built). Current
-version is whatever `version.json` says.
+**Where this stands right now:** feature-complete for a first release. The
+core cookbook, category management, cook mode, sharing (text, PDF, print), the
+icon and splash screen, and the Meal Plan are built. Cooking, sharing, categories
+and the icon have been checked on a real device. Share-to-app (Safari/Chrome →
+Cooking Base) and the Meal Plan are built and tested here against a real
+SQLite engine, and still need a confirmed run on a TestFlight build. What is
+left before the store is listed in [Section 13](#13-testflight--release-readiness):
+the support and privacy web pages, screenshots, and the first Store build.
+Current version is whatever `version.json` says.
 
 ---
 
@@ -673,8 +673,8 @@ Current status, as of this writing:
   Because `app.config.js` is a dynamic config, eas-cli can't write the id into
   it, so it's set by hand under `extra.eas.projectId` — don't remove it. (If
   `eas init` fails with "Cannot read properties of undefined (reading
-  'projectId')", that block is what's missing.) The first build hasn't been
-  run yet: `npm run build:uat:ios`.
+  'projectId')", that block is what's missing.) UAT builds come from
+  `npm run build:uat:ios`.
   The same limitation hit Apple's export-compliance prompt, so
   `ios.infoPlist.ITSAppUsesNonExemptEncryption: false` is also set by hand
   (answer "yes, only standard/exempt encryption" is correct for this app).
@@ -694,10 +694,19 @@ Current status, as of this writing:
   set is needed (unlike League Base).
 - **App Store Connect metadata** (description, keywords, review notes,
   privacy answers) lives in [`Cooking-Base-Store-Info.md`](Cooking-Base-Store-Info.md).
-- **Privacy:** [PRIVACY.md](PRIVACY.md) is the policy URL for the store
-  listing — it has to be pushed to the repo so the link resolves publicly.
+- **Privacy:** [PRIVACY.md](PRIVACY.md) is the source text of the privacy
+  policy (last updated December 2026). The store listing needs a public URL,
+  so it is published as a page on the shared GitHub Pages site (planned:
+  `https://jharvey-kcgs.github.io/cooking-base/privacy.html`; the support page
+  is `.../cooking-base/`). Those pages must exist and load before submission.
   The app collects no user data at all; the only network requests are the
-  imports you start yourself.
+  imports you start yourself. Update PRIVACY.md, the About screen, the FAQ, and
+  the store info together whenever data handling changes (a notification
+  reminder, for example, changes the permissions story).
+- **Before submitting:** run through the checklist in
+  [`Cooking-Base-Store-Info.md`](Cooking-Base-Store-Info.md) Section 12:
+  support/privacy pages live, screenshots, device-test share-to-app and the
+  Meal Plan, first Store build (`npm run build:store:ios`).
 
 ### Versioning and build commands
 
@@ -732,9 +741,10 @@ Release build.
 - **Meal plan, next:** favorites/tag filters for suggestions, and a local "time to plan the new week" reminder.
 - **Test the Meal plan on a device** (suggest, lock, mark made, share, backup round trip).
 - **Cook a real meal with cook mode** — drag-to-reorder and cook mode were checked on a device; a full cook is still to come.
-- **Test share-to-app on a real build** — built (see "Share-to-app" in Section
+- **Confirm share-to-app on a TestFlight build** — built (see "Share-to-app" in Section
   6); confirm the extension shows up, a recipe page imports, and plain text works.
-- First UAT TestFlight build (icon and splash screen are done).
+- **Store release:** support/privacy pages on the shared site, screenshots, the
+  first Store build and submission (see Store Info, Section 12).
 - **Automated tests.** The pure logic (parsers, scaling, units, search,
   backup/restore) was verified with throwaway scripts against a real SQLite
   engine and a real cookbook document, but no test suite is checked in yet.

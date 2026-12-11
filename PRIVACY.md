@@ -1,19 +1,18 @@
 # Privacy Policy for Cooking Base
 
-**Last updated: November 2026**
+**Last updated: December 2026**
 
-This is a starting draft, not a document reviewed by a lawyer — accurate
-to how the app actually works today, but worth a second look before
-treating it as final, especially if the app's data handling ever
-changes.
+This policy describes how the app actually works today. It has not been
+reviewed by a lawyer, so it is worth a second look if the app's data
+handling ever changes.
 
 ## The short version
 
 Cooking Base does not collect, store, or transmit any personal
 information about you. There is no account, no login, and no server of
-ours in the middle. Your recipes live only on your own device. The only
-time the app uses the internet is when you tell it to import a recipe
-from a link you provide.
+ours in the middle. Your recipes and meal plans live only on your own
+device. The only time the app uses the internet is when you tell it to
+import a recipe from a link you provide.
 
 ## What we don't do
 
@@ -32,9 +31,12 @@ on your device:
 
 1. **Your recipes** — titles, categories, ingredients, instructions,
    notes, source links, tags, and favorites.
-2. **Your preferences** — light or dark theme and your Metric / Standard
-   units choice.
-3. **Your recently viewed list** — which recipes you opened last, used
+2. **Your meal plan** — which dinners you planned for which nights, any
+   side dishes or easy meals you typed in, and which nights you marked as
+   made or skipped.
+3. **Your preferences** — light or dark theme, your Metric / Standard
+   units choice, your cook-mode text size, and your meal plan settings.
+4. **Your recently viewed list** — which recipes you opened last, used
    only to show them on the Home screen.
 
 None of this ever leaves your device on its own. There is no backend
@@ -60,9 +62,24 @@ Cooking Base adds, controls, or has access to. Those sites have their own
 privacy practices. Nothing is sent to us, and we never see the links you
 import or the recipes that come back.
 
+## Sharing
+
+Sharing is always something you start. **Share** on a recipe or on your meal
+plan builds text, a PDF, or a print job from what is on your screen and hands
+it to your device's share sheet or print dialog. You choose where it goes
+(Messages, Mail, Messenger, Facebook, AirDrop, a printer, and so on). Cooking
+Base does not send it anywhere itself, and once you share it, how it is handled
+is up to the app or person you shared it with.
+
+**Sharing to Cooking Base** works the other way: if you choose Cooking Base
+from the share sheet in Safari, Chrome, or another app, the link or text you
+shared is handed to Cooking Base on your device so it can be imported as a
+recipe. That hand-off stays on your device. The only network request that
+follows is the same import described above, and only for a link.
+
 ## Backups and files
 
-**Export backup** creates a file containing your recipes in the app's
+**Export backup** creates a file containing your recipes and meal plan in the app's
 temporary storage and opens your device's share sheet so *you* choose where
 it goes (Files, AirDrop, email, and so on). **Restore from backup** reads a
 file that you pick. The app never sends a backup anywhere on its own. Once
