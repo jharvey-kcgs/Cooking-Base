@@ -3,7 +3,8 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { buildBackup, parseBackup, restoreBackup, type RestoreResult } from './backup';
+import { buildBackup, parseBackup, restoreBackup as restoreData, type Backup, type RestoreResult } from './backup';
+import { readPhotoBase64, sweepOrphanPhotos, writePhotoFromBase64 } from './photos';
 
 function stamp(): string {
   const d = new Date();
@@ -15,7 +16,7 @@ function stamp(): string {
 // Returns false if sharing isn't available on this device.
 export async function exportBackup(db: SQLiteDatabase): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  const backup = await buildBackup(db);
+  const backup = await buildBackup(db, readPhotoBase64); // photos are included
   const file = new File(Paths.cache, `cooking-base-backup-${stamp()}.json`);
   file.create({ overwrite: true });
   file.write(JSON.stringify(backup));
@@ -38,4 +39,11 @@ export async function pickBackup() {
   return parseBackup(text);
 }
 
-export { restoreBackup, type RestoreResult };
+// Restores recipes, the meal plan and photos, then removes photo files nothing points to.
+export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise<RestoreResult> {
+  const result = await restoreData(db, backup, writePhotoFromBase64);
+  await sweepOrphanPhotos(db, 0); // everything is saved now, so clean up right away
+  return result;
+}
+
+export type { RestoreResult };

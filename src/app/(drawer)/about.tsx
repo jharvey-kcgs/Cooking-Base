@@ -10,7 +10,7 @@ const SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: 'Getting recipes in',
-    body: 'Write a recipe yourself, or import one from a recipe web link, a Google Doc link, or pasted text. You can also choose Cooking Base from the Share button in Safari or Chrome. Got a whole cookbook in one document? Import it all at once. Imports always open for you to check first, since recipes found online are messy and the app will not get every line perfect.',
+    body: 'Write a recipe yourself, or import one from a recipe web link, a Google Doc link, or pasted text. You can also choose Cooking Base from the Share button in Safari or Chrome. Got a whole cookbook in one document? Import it all at once. Imports always open for you to check first, since recipes found online are messy and the app will not get every line perfect. Recipes from a web link bring their photo along, and you can add or change a photo on any recipe from your library or the camera.',
   },
   {
     heading: 'Cooking and sharing',
@@ -26,7 +26,7 @@ const SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: 'No account, no server',
-    body: 'Everything runs on your device. There is no login and no backend, and nothing about you is collected. The app only goes online when you ask it to import from a link. Because nothing is stored elsewhere, use Data to export a backup now and then. Your meal plan is included in the backup.',
+    body: 'Everything runs on your device. There is no login and no backend, and nothing about you is collected. The app only goes online when you ask it to import from a link. Because nothing is stored elsewhere, use Data to export a backup now and then. Your meal plan and recipe photos are included in the backup.',
   },
 ];
 

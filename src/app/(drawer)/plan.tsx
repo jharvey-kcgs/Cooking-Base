@@ -16,6 +16,7 @@ import {
 } from '@/db/mealPlan';
 import { addDays, formatDay, formatRange, nextSunday, todayISO, windowDates } from '@/services/dates';
 import { isRecipeDeleted, nightTitle } from '@/services/planText';
+import { RecipePhoto } from '@/components/RecipePhoto';
 import { printPlan, sharePlanPdf, sharePlanText } from '@/services/shareRecipe';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { PlanNight } from '@/types/plan';
@@ -150,28 +151,33 @@ export default function PlanScreen() {
             },
           ]}
         >
-          <Text style={[styles.day, { color: colors.textMuted }]}>{formatDay(date)}</Text>
-          {n ? (
-            <>
-              <Text
-                style={[
-                  styles.meal,
-                  { color: deleted ? colors.textMuted : colors.text },
-                  n.status === 'skipped' && styles.struck,
-                ]}
-                numberOfLines={2}
-              >
-                {n.status === 'made' ? '✓ ' : ''}
-                {nightTitle(n)}
-                {n.locked ? '  🔒' : ''}
-              </Text>
-              {n.side ? <Text style={[styles.sub, { color: colors.textMuted }]}>with {n.side}</Text> : null}
-              {deleted ? <Text style={[styles.sub, { color: colors.danger }]}>Recipe deleted — tap to pick another</Text> : null}
-              {n.status === 'skipped' ? <Text style={[styles.sub, { color: colors.textMuted }]}>Didn't make it</Text> : null}
-            </>
-          ) : (
-            <Text style={[styles.empty, { color: colors.textMuted }]}>Tap to plan</Text>
-          )}
+          {n && n.kind === 'recipe' ? (
+            <RecipePhoto file={n.recipeImage} style={styles.thumb} iconSize={22} />
+          ) : null}
+          <View style={styles.nightText}>
+            <Text style={[styles.day, { color: colors.textMuted }]}>{formatDay(date)}</Text>
+            {n ? (
+              <>
+                <Text
+                  style={[
+                    styles.meal,
+                    { color: deleted ? colors.textMuted : colors.text },
+                    n.status === 'skipped' && styles.struck,
+                  ]}
+                  numberOfLines={2}
+                >
+                  {n.status === 'made' ? '✓ ' : ''}
+                  {nightTitle(n)}
+                  {n.locked ? '  🔒' : ''}
+                </Text>
+                {n.side ? <Text style={[styles.sub, { color: colors.textMuted }]}>with {n.side}</Text> : null}
+                {deleted ? <Text style={[styles.sub, { color: colors.danger }]}>Recipe deleted — tap to pick another</Text> : null}
+                {n.status === 'skipped' ? <Text style={[styles.sub, { color: colors.textMuted }]}>Didn't make it</Text> : null}
+              </>
+            ) : (
+              <Text style={[styles.empty, { color: colors.textMuted }]}>Tap to plan</Text>
+            )}
+          </View>
         </Pressable>
       </View>
     );
@@ -228,7 +234,9 @@ const styles = StyleSheet.create({
   rangeHint: { fontSize: 12, marginTop: 2 },
   buttons: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   week: { fontSize: 12, fontWeight: '600', marginTop: 18, marginBottom: 8, marginLeft: 4 },
-  night: { borderRadius: 12, padding: 14, marginBottom: 8 },
+  night: { borderRadius: 12, padding: 14, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  nightText: { flex: 1 },
+  thumb: { width: 52, height: 52, borderRadius: 10 },
   day: { fontSize: 13, fontWeight: '600' },
   meal: { fontSize: 17, fontWeight: '600', marginTop: 2 },
   struck: { textDecorationLine: 'line-through' },

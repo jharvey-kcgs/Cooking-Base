@@ -19,7 +19,9 @@ import a recipe from a link you provide.
 - No account creation or login of any kind
 - No analytics, crash reporting, or usage tracking
 - No advertising, and no ad networks embedded in the app
-- No access to your contacts, photos, location, camera, or microphone
+- No access to your contacts, location, or microphone
+- No access to your photo library or camera except when you choose to add a
+  photo to a recipe (see "Photos and camera" below)
 - No data is ever sold, rented, or shared with any third party for
   marketing purposes — there is no data collected to share in the
   first place
@@ -31,12 +33,14 @@ on your device:
 
 1. **Your recipes** — titles, categories, ingredients, instructions,
    notes, source links, tags, and favorites.
-2. **Your meal plan** — which dinners you planned for which nights, any
+2. **Your recipe photos** — pictures you add to recipes (see below). They are
+   kept as files in the app's private storage on your device.
+3. **Your meal plan** — which dinners you planned for which nights, any
    side dishes or easy meals you typed in, and which nights you marked as
    made or skipped.
-3. **Your preferences** — light or dark theme, your Metric / Standard
+4. **Your preferences** — light or dark theme, your Metric / Standard
    units choice, your cook-mode text size, and your meal plan settings.
-4. **Your recently viewed list** — which recipes you opened last, used
+5. **Your recently viewed list** — which recipes you opened last, used
    only to show them on the Home screen.
 
 None of this ever leaves your device on its own. There is no backend
@@ -45,14 +49,19 @@ transmits it anywhere. Deleting the app deletes this data.
 
 ## When the app uses the internet
 
-Only when you ask it to import a recipe:
+Only when you ask it to import a recipe or fetch recipe photos:
 
 - **A recipe web link** — the app downloads the web page at the address
-  you entered so it can read the recipe on it.
+  you entered so it can read the recipe on it, and downloads the recipe's main
+  photo from that same site.
 - **A Google Doc link** — the app downloads the text of the document at
   the link you entered. This works only for documents you've shared as
   "Anyone with the link". The app does not sign in to Google and does
   not access your Google account.
+
+- **Get photos from saved links** (in Data) — only when you tap it, the app
+  opens the source links already saved on your recipes and downloads each
+  page's photo, one at a time. You can stop it at any time.
 
 These are ordinary requests that go directly from your device to that
 website or to Google, exactly like opening the link in a browser. The
@@ -62,11 +71,26 @@ Cooking Base adds, controls, or has access to. Those sites have their own
 privacy practices. Nothing is sent to us, and we never see the links you
 import or the recipes that come back.
 
+## Photos and camera
+
+Recipe photos are optional and always your choice. The app never looks through
+your photo library on its own.
+
+- **Choose from photos** opens the iOS photo picker. The app receives only the
+  one photo you pick.
+- **Take a photo** asks for camera permission the first time and uses the
+  camera only while you are taking that picture. You can turn the permission off
+  in the iPhone Settings app.
+- Photos you add are shrunk and copied into the app's private storage on your
+  device, and deleted from the app when you remove them or delete the recipe.
+  The original in your photo library is never changed or removed.
+- Nothing about your photos is uploaded, analyzed, or sent to us.
+
 ## Sharing
 
 Sharing is always something you start. **Share** on a recipe or on your meal
 plan builds text, a PDF, or a print job from what is on your screen and hands
-it to your device's share sheet or print dialog. You choose where it goes
+it to your device's share sheet or print dialog. A recipe's photo is included in the PDF and printout (not in plain text). You choose where it goes
 (Messages, Mail, Messenger, Facebook, AirDrop, a printer, and so on). Cooking
 Base does not send it anywhere itself, and once you share it, how it is handled
 is up to the app or person you shared it with.
@@ -79,7 +103,7 @@ follows is the same import described above, and only for a link.
 
 ## Backups and files
 
-**Export backup** creates a file containing your recipes and meal plan in the app's
+**Export backup** creates a file containing your recipes, recipe photos and meal plan in the app's
 temporary storage and opens your device's share sheet so *you* choose where
 it goes (Files, AirDrop, email, and so on). **Restore from backup** reads a
 file that you pick. The app never sends a backup anywhere on its own. Once

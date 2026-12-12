@@ -13,8 +13,10 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
+import { RecipePhoto } from '@/components/RecipePhoto';
+import { usePhotoPicker } from '@/components/usePhotoPicker';
 import { getCategory } from '@/db/categories';
-import { createRecipe, deleteRecipe, getRecipe, setFavorite } from '@/db/recipes';
+import { createRecipe, deleteRecipe, getRecipe, setFavorite, setRecipeImage } from '@/db/recipes';
 import { recordRecipeViewed } from '@/db/recent';
 import { getRecipeTags } from '@/db/tags';
 import { getLastMade } from '@/db/mealPlan';
@@ -27,6 +29,7 @@ import {
   scaleIngredients,
   scaleRatio,
 } from '@/services/scale';
+import { photoDataUri } from '@/services/photos';
 import { prepareShareable } from '@/services/recipeText';
 import { printRecipe, shareRecipePdf, shareRecipeText } from '@/services/shareRecipe';
 import { convertTemperatures, type UnitSystem } from '@/services/units';
@@ -74,6 +77,16 @@ export default function RecipeScreen() {
     }, [db, recipeId]),
   );
 
+  // Add / change / remove the photo; saved straight away (no need to press Edit).
+  const { busy: photoBusy, openMenu: openPhotoMenu } = usePhotoPicker({
+    sourceUrl: recipe?.sourceUrl ?? null,
+    onChange: async (file) => {
+      if (!recipe) return;
+      await setRecipeImage(db, recipe.id, file);
+      setRecipe({ ...recipe, imageFile: file });
+    },
+  });
+
   const confirmDelete = () => {
     if (!recipe) return;
     Alert.alert('Delete recipe?', `"${recipe.title}" will be permanently deleted.`, [
@@ -111,6 +124,7 @@ export default function RecipeScreen() {
           instructions: recipe.instructions,
           notes: recipe.notes,
           sourceUrl: recipe.sourceUrl,
+          imageFile: recipe.imageFile, // the copy shares the same photo file
         },
         { isTemp: true, parentId: recipe.parentId ?? recipe.id },
       );
@@ -137,10 +151,12 @@ export default function RecipeScreen() {
         Alert.alert('Could not share', e instanceof Error ? e.message : String(e));
       }
     };
+    // The photo goes into the PDF and the printout (not the plain text).
+    const withPhoto = async () => ({ ...shareable, photoDataUri: await photoDataUri(recipe.imageFile) });
     const actions = [
       { label: 'Share as text', run: () => run(() => shareRecipeText(shareable)) },
-      { label: 'Share as PDF', run: () => run(() => shareRecipePdf(shareable)) },
-      { label: 'Print', run: () => run(() => printRecipe(shareable)) },
+      { label: 'Share as PDF', run: () => run(async () => shareRecipePdf(await withPhoto())) },
+      { label: 'Print', run: () => run(async () => printRecipe(await withPhoto())) },
     ];
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
@@ -196,6 +212,21 @@ export default function RecipeScreen() {
           ),
         }}
       />
+
+      <Pressable
+        onPress={() => openPhotoMenu(!!recipe.imageFile)}
+        disabled={photoBusy}
+        accessibilityRole="button"
+        accessibilityLabel={recipe.imageFile ? 'Change recipe photo' : 'Add recipe photo'}
+        style={styles.photoWrap}
+      >
+        <RecipePhoto file={recipe.imageFile} style={styles.photo} iconSize={44} />
+        <View style={[styles.photoBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>
+            {photoBusy ? 'Working…' : recipe.imageFile ? 'Change photo' : '+ Add photo'}
+          </Text>
+        </View>
+      </Pressable>
 
       <Text style={[styles.title, { color: colors.text }]}>{recipe.title}</Text>
       <Text style={[styles.meta, { color: colors.textMuted }]}>
@@ -306,6 +337,9 @@ export default function RecipeScreen() {
 const styles = StyleSheet.create({
   container: { padding: 20, paddingBottom: 60 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  photoWrap: { marginBottom: 14 },
+  photo: { width: '100%', aspectRatio: 1.6, borderRadius: 14 },
+  photoBadge: { position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 28, fontWeight: '700' },
   meta: { marginTop: 4, fontSize: 15 },
   heading: { fontSize: 12, fontWeight: '600', marginTop: 24, marginBottom: 8 },

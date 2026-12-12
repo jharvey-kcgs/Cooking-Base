@@ -1,9 +1,14 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
+import {
+  countRecipesWithoutPhotos,
+  listRecipesNeedingPhotos,
+  setRecipeImage,
+} from '@/db/recipes';
 import {
   deleteAllRecipes,
   deleteTempRecipes,
@@ -12,6 +17,7 @@ import {
   type DataStats,
 } from '@/services/backup';
 import { exportBackup, pickBackup, restoreBackup } from '@/services/backupFiles';
+import { fetchPhotoFromPage, sweepOrphanPhotos } from '@/services/photos';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function plural(n: number, word: string) {
@@ -23,9 +29,16 @@ export default function DataScreen() {
   const { colors } = useTheme();
   const [stats, setStats] = useState<DataStats | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [photoCounts, setPhotoCounts] = useState({ without: 0, withLink: 0 });
+  const [progress, setProgress] = useState<string | null>(null);
+  const cancelPhotos = useRef(false);
 
   const refresh = useCallback(async () => {
     setStats(await getDataStats(db));
+    setPhotoCounts({
+      without: await countRecipesWithoutPhotos(db),
+      withLink: (await listRecipesNeedingPhotos(db)).length,
+    });
   }, [db]);
 
   useFocusEffect(
@@ -45,6 +58,39 @@ export default function DataScreen() {
       await refresh();
     }
   }
+
+  // One at a time, so a slow site never piles up. Each recipe's saved source link is opened,
+  // its main photo is found and stored. Recipes without a link can't be done this way.
+  const onFetchPhotos = () => {
+    if (photoCounts.withLink === 0) {
+      Alert.alert(
+        'No links to use',
+        'Only recipes that have a saved source link can get a photo this way. Open a recipe and tap its photo area to add one yourself.',
+      );
+      return;
+    }
+    void run('photos', async () => {
+      const list = await listRecipesNeedingPhotos(db);
+      cancelPhotos.current = false;
+      let found = 0;
+      let done = 0;
+      for (const r of list) {
+        if (cancelPhotos.current) break;
+        setProgress(`Looking at ${done + 1} of ${list.length}…`);
+        const file = await fetchPhotoFromPage(r.sourceUrl);
+        if (file) {
+          await setRecipeImage(db, r.id, file);
+          found += 1;
+        }
+        done += 1;
+      }
+      setProgress(null);
+      Alert.alert(
+        cancelPhotos.current ? 'Stopped' : 'Photos added',
+        `${plural(found, 'photo')} added from ${plural(done, 'link')}.${found < done ? ' The rest had no photo the app could use; you can add those yourself.' : ''}`,
+      );
+    });
+  };
 
   const onExport = () =>
     run('export', async () => {
@@ -109,7 +155,11 @@ export default function DataScreen() {
               {
                 text: `Delete ${plural(count, 'recipe')}`,
                 style: 'destructive',
-                onPress: () => void run('all', async () => void (await deleteAllRecipes(db))),
+                onPress: () =>
+                  void run('all', async () => {
+                    await deleteAllRecipes(db);
+                    await sweepOrphanPhotos(db, 0);
+                  }),
               },
             ]),
         },
@@ -145,10 +195,33 @@ export default function DataScreen() {
         go with it, so export a backup now and then.
       </Text>
 
+      <Text style={[styles.sectionTitle, styles.gap, { color: colors.textMuted }]}>PHOTOS</Text>
+      <AppButton
+        variant="secondary"
+        label={progress ?? 'Get photos from saved links'}
+        onPress={onFetchPhotos}
+        loading={busy === 'photos'}
+        disabled={!!busy}
+      />
+      {busy === 'photos' ? (
+        <AppButton
+          variant="secondary"
+          label="Stop"
+          onPress={() => {
+            cancelPhotos.current = true;
+          }}
+          style={styles.spaced}
+        />
+      ) : null}
+      <Text style={[styles.hint, { color: colors.textMuted }]}>
+        {plural(photoCounts.without, 'recipe')} without a photo; {photoCounts.withLink} of those have a saved source link
+        the app can read a photo from. For the rest, open the recipe and tap its photo area to choose or take one.
+      </Text>
+
       <Text style={[styles.sectionTitle, styles.gap, { color: colors.textMuted }]}>BACKUP</Text>
       <AppButton label="Export backup" onPress={onExport} loading={busy === 'export'} disabled={!!busy} />
       <Text style={[styles.hint, { color: colors.textMuted }]}>
-        Creates a file you can save to Files, AirDrop, or email to yourself.
+        Creates a file you can save to Files, AirDrop, or email to yourself. Photos are included, so the file is larger.
       </Text>
       <AppButton
         variant="secondary"

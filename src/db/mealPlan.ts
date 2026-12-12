@@ -26,6 +26,7 @@ type Row = {
   status: string;
   locked: number;
   recipeTitle: string | null;
+  recipeImage: string | null;
 };
 
 function toNight(r: Row): PlanNight {
@@ -38,6 +39,7 @@ function toNight(r: Row): PlanNight {
     status: NIGHT_STATUSES.includes(r.status as NightStatus) ? (r.status as NightStatus) : 'planned',
     locked: r.locked === 1,
     recipeTitle: r.recipeTitle,
+    recipeImage: r.recipeImage,
   };
 }
 
@@ -123,7 +125,7 @@ export async function getPlanRange(
 ): Promise<Map<string, PlanNight>> {
   const end = addDays(start, days - 1);
   const rows = await db.getAllAsync<Row>(
-    `SELECT m.date, m.kind, m.recipeId, m.label, m.side, m.status, m.locked, r.title AS recipeTitle
+    `SELECT m.date, m.kind, m.recipeId, m.label, m.side, m.status, m.locked, r.title AS recipeTitle, r.imageFile AS recipeImage
        FROM meal_plan m LEFT JOIN recipes r ON r.id = m.recipeId
       WHERE m.date >= ? AND m.date <= ? ORDER BY m.date`,
     start,

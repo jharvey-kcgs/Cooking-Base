@@ -12,6 +12,7 @@ export type ShareableRecipe = {
   instructions: string[];
   notes: string;
   scaledFrom: number | null; // original servings if the user scaled it, else null
+  photoDataUri?: string | null; // photo embedded in the PDF / printout only (never in plain text)
 };
 
 export function prepareShareable(
@@ -76,8 +77,10 @@ export function buildRecipeHtml(r: ShareableRecipe): string {
   ul, ol { margin: 0; padding-left: 22px; }
   li { margin-bottom: 6px; font-size: 16px; }
   p { font-size: 15px; margin: 0; white-space: pre-wrap; }
+  .photo { display: block; width: 100%; max-height: 330px; object-fit: cover; border-radius: 10px; margin-bottom: 16px; }
   .footer { margin-top: 36px; color: #7A6A5F; font-size: 12px; }
 </style></head><body>
+${r.photoDataUri && r.photoDataUri.startsWith('data:image/') ? `<img class="photo" src="${r.photoDataUri}">` : ''}
 <h1>${esc(r.title)}</h1>
 <div class="meta">${meta}</div>
 ${r.scaledFrom !== null ? `<div class="meta">Scaled from ${r.scaledFrom} servings</div>` : ''}

@@ -1,4 +1,5 @@
 import type { ImportedRecipe } from '../../types/recipe';
+import { findPhotoUrl } from './imageUrl';
 
 const ENTITIES: Record<string, string> = {
   amp: '&',
@@ -122,12 +123,32 @@ export function extractRecipeFromHtml(html: string, sourceUrl: string | null): I
       instructions,
       notes: '',
       sourceUrl,
+      imageUrl: findPhotoUrl(html, sourceUrl, recipe.image),
     };
   }
 
   throw new Error(
     "Couldn't find a recipe on that page. Try copying the recipe and using Paste text instead.",
   );
+}
+
+// The page's main photo address: the recipe's own image if there is one, else the
+// sharing image (og:image). Used by web import and by "Get photos from saved links".
+export function extractPhotoUrlFromHtml(html: string, pageUrl: string | null): string | null {
+  const scripts = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const [, body] of scripts) {
+    let json: unknown;
+    try {
+      json = JSON.parse(body.trim());
+    } catch {
+      continue;
+    }
+    const recipe = collectNodes(json).find(isRecipe);
+    if (recipe) return findPhotoUrl(html, pageUrl, recipe.image);
+  }
+  return findPhotoUrl(html, pageUrl);
 }
 
 function normalizeUrl(input: string): string {

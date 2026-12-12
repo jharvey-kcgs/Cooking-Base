@@ -7,6 +7,7 @@ import { ThemedInput } from '@/components/ThemedInput';
 import { importFromGoogleDoc } from '@/services/importers/fromGoogleDoc';
 import { parseRecipeText } from '@/services/importers/fromText';
 import { importFromUrl } from '@/services/importers/fromUrl';
+import { downloadPhoto } from '@/services/photos';
 import { setImportDraft } from '@/state/importDraft';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ImportedRecipe } from '@/types/recipe';
@@ -55,6 +56,9 @@ export default function ImportScreen() {
       if (mode === 'web') recipe = await importFromUrl(value);
       else if (mode === 'google') recipe = await importFromGoogleDoc(value);
       else recipe = parseRecipeText(value);
+
+      // Web imports also bring the recipe's photo. A missing or failed photo never blocks the import.
+      if (recipe.imageUrl) recipe = { ...recipe, imageFile: await downloadPhoto(recipe.imageUrl) };
 
       setImportDraft(recipe);
       router.replace({ pathname: '/recipe/edit', params: categoryId ? { categoryId } : {} });

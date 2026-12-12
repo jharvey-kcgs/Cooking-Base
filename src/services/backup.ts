@@ -5,7 +5,7 @@ import { isISODate } from './dates';
 import { NIGHT_KINDS, NIGHT_STATUSES, type NightKind, type NightStatus } from '../types/plan';
 
 export const BACKUP_APP = 'cooking-base';
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
 
 export type BackupIngredient = {
   quantity: number | null;
@@ -34,6 +34,7 @@ export type BackupRecipe = {
   isTemp: boolean;
   parentId: number | null;
   tags: string[];
+  photo: string | null; // the recipe photo as base64 JPEG (absent in version 1 and 2 files)
   createdAt: number;
   updatedAt: number;
 };
@@ -97,7 +98,12 @@ function parseSteps(json: string): string[] {
   }
 }
 
-export async function buildBackup(db: SQLiteDatabase): Promise<Backup> {
+// readPhoto turns a photo file name into base64 (null if the file is missing).
+// Scaled TEMP copies share their parent's photo, so they don't repeat it in the file.
+export async function buildBackup(
+  db: SQLiteDatabase,
+  readPhoto?: (file: string) => Promise<string | null>,
+): Promise<Backup> {
   const categories = await db.getAllAsync<{
     id: number;
     name: string;
@@ -113,12 +119,22 @@ export async function buildBackup(db: SQLiteDatabase): Promise<Backup> {
     instructions: string;
     notes: string;
     sourceUrl: string | null;
+    imageFile: string | null;
     isFavorite: number;
     isTemp: number;
     parentId: number | null;
     createdAt: number;
     updatedAt: number;
   }>('SELECT * FROM recipes ORDER BY id');
+
+  const photos = new Map<number, string>();
+  if (readPhoto) {
+    for (const r of recipeRows) {
+      if (!r.imageFile || r.isTemp === 1) continue;
+      const data = await readPhoto(r.imageFile);
+      if (data) photos.set(r.id, data);
+    }
+  }
 
   const ingredientRows = await db.getAllAsync<{
     recipeId: number;
@@ -183,6 +199,7 @@ export async function buildBackup(db: SQLiteDatabase): Promise<Backup> {
       isTemp: r.isTemp === 1,
       parentId: r.parentId,
       tags: tagsByRecipe.get(r.id) ?? [],
+      photo: photos.get(r.id) ?? null,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     })),
@@ -267,6 +284,7 @@ export function parseBackup(text: string): Backup {
       isTemp: r.isTemp === true,
       parentId: isNum(r.parentId) ? r.parentId : null,
       tags: Array.isArray(r.tags) ? r.tags.filter(isStr) : [],
+      photo: isStr(r.photo) && r.photo.length > 0 ? r.photo : null,
       createdAt: isNum(r.createdAt) ? r.createdAt : now,
       updatedAt: isNum(r.updatedAt) ? r.updatedAt : now,
     };
@@ -306,7 +324,21 @@ export function parseBackup(text: string): Backup {
 export type RestoreResult = { recipes: number; categories: number };
 
 // Replaces everything in the app with the backup, all-or-nothing.
-export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise<RestoreResult> {
+// savePhoto stores one base64 photo as a file and returns its file name (null if it can't).
+export async function restoreBackup(
+  db: SQLiteDatabase,
+  backup: Backup,
+  savePhoto?: (base64: string) => string | null,
+): Promise<RestoreResult> {
+  // Photo files are written first; if the restore then fails they are cleaned up at next launch.
+  const photoFiles = new Map<number, string>();
+  if (savePhoto) {
+    for (const r of backup.recipes) {
+      const name = r.photo ? savePhoto(r.photo) : null;
+      if (name) photoFiles.set(r.id, name);
+    }
+  }
+
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync('DELETE FROM meal_plan');
     await txn.runAsync('DELETE FROM recipes');
@@ -329,15 +361,16 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
     const tagMap = new Map<string, number>();
     for (const r of backup.recipes) {
       const res = await txn.runAsync(
-        `INSERT INTO recipes (categoryId, title, servings, instructions, notes, sourceUrl,
+        `INSERT INTO recipes (categoryId, title, servings, instructions, notes, sourceUrl, imageFile,
            isFavorite, isTemp, parentId, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
         categoryMap.get(r.categoryId) as number,
         r.title,
         r.servings,
         JSON.stringify(r.instructions),
         r.notes,
         r.sourceUrl,
+        photoFiles.get(r.id) ?? null,
         r.isFavorite ? 1 : 0,
         r.isTemp ? 1 : 0,
         r.createdAt,
@@ -383,6 +416,15 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
           parent,
           recipeMap.get(r.id) as number,
         );
+        // A TEMP copy shares its parent's photo.
+        const inherited = r.isTemp && !photoFiles.has(r.id) ? photoFiles.get(r.parentId as number) : undefined;
+        if (inherited) {
+          await txn.runAsync(
+            'UPDATE recipes SET imageFile = ? WHERE id = ?',
+            inherited,
+            recipeMap.get(r.id) as number,
+          );
+        }
       }
     }
 

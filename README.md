@@ -109,6 +109,8 @@ npx expo install <package-name>
 | `expo-share-intent` | Adds Cooking Base to the phone's Share sheet (iOS Share extension + Android intent) |
 | `expo-splash-screen` | Launch screen (config plugin in `app.config.js`; needs a native rebuild to change) |
 | `expo-document-picker` | Lets you choose a backup file to restore |
+| `expo-image-picker` | Recipe photos: choose from the photo library or take one with the camera (iOS permission texts are set in `app.config.js`) |
+| `expo-image-manipulator` | Shrinks every photo (about 1000 px wide, JPEG) before it is stored |
 | `expo-keep-awake` | Keeps the screen on in cook mode |
 | `expo-constants` | Reads the app version / variant for the About screen |
 | `expo-linking`, `expo-status-bar`, `expo-system-ui` | Router and shell plumbing |
@@ -179,7 +181,9 @@ src/
     ThemedInput.tsx                 Themed TextInput
     AddFab.tsx                      Floating "+" (optionally pre-selects a category)
     NightEditor.tsx                 Meal Plan: tap a night -> menu / pick a meal / side dish
-    RecipeRow.tsx                   Recipe card used by Home lists and search
+    RecipeRow.tsx                   Recipe card (thumbnail, title, meta) used by Home lists, search, categories
+    RecipePhoto.tsx                 A recipe photo, or a neutral plate when there is none
+    usePhotoPicker.ts               The add / change / remove photo menu (recipe page + edit form)
     PlaceholderScreen.tsx           Simple centered title (kept for new stubs)
 
   db/
@@ -204,12 +208,14 @@ src/
     backupFiles.ts                  The thin file + share-sheet + picker layer
     recipeText.ts                   Pure builders: share text, printable HTML, PDF file name
     shareRecipe.ts                  Thin layer: share text / PDF / print (recipes and plans)
+    photos.ts                       Thin layer: choose / take / download / shrink / store recipe photos, sweep unused files
     dates.ts                        Timezone-safe YYYY-MM-DD helpers
     mealSuggest.ts                  Pure suggestion engine (rank, no repeats, out nights)
     planText.ts                     Pure: plan share text, printable HTML, night titles
     sharedImport.ts                 Pure: decides what a shared link / text should do
     importers/
-      fromUrl.ts                    Web page -> schema.org Recipe JSON-LD
+      fromUrl.ts                    Web page -> schema.org Recipe JSON-LD (+ photo address)
+      imageUrl.ts                   Pure: finds a page's photo (JSON-LD image, og:image)
       fromGoogleDoc.ts              Link -> plain-text export
       fromText.ts                   Headings / quantity-based text parsing
       fromCookbook.ts               Splits a whole cookbook into recipes
@@ -249,6 +255,7 @@ Stored locally in SQLite (`cooking-base.db`):
 ```
 categories(id, name UNIQUE, sortOrder, isDefault)
 recipes(id, categoryId, title, servings, instructions, notes, sourceUrl,
+        imageFile NULL,          // photo file name, v3
         isFavorite, isTemp, parentId, createdAt, updatedAt)
 ingredients(id, recipeId, position, quantity, unit, name, rawText)
 tags(id, name UNIQUE)
@@ -270,6 +277,8 @@ A few decisions worth knowing:
   original is deleted.
 - **Meal plan rows survive a deleted recipe:** `meal_plan.recipeId` is
   `ON DELETE SET NULL` and `label` keeps the title, so the night still reads.
+- **Photos are files, not database rows.** `recipes.imageFile` holds only a file
+  name; the file lives in the app's `photos/` folder (see "Recipe photos").
 - **`PRAGMA foreign_keys = ON` runs on every launch** — foreign keys are a
   per-connection setting in SQLite, not stored in the file.
 
@@ -453,11 +462,53 @@ edit form under SOURCE LINK, but it is **not shown on the recipe page and is
 not included when sharing as text, PDF, or print**. (Removing the field
 entirely would be a separate change: edit form, importers, and backup format.)
 
+### Recipe photos
+
+Every recipe can have one photo, shown as a 64 px thumbnail in lists, a wide
+photo at the top of the recipe, and a small thumbnail on Meal Plan nights. A
+recipe with no photo shows a neutral plate icon so the lists line up.
+
+- **Storage.** `src/services/photos.ts` shrinks every photo (about 1000 px
+  wide, JPEG at 0.75, via `expo-image-manipulator`) and copies it into
+  `Paths.document/photos/` under a generated name (`p<time><random>.jpg`).
+  The database stores only the file name (`recipes.imageFile`, schema v3),
+  because the app's folder path can change between updates.
+- **Where photos come from.** The photo area on the recipe page and the edit
+  form opens one menu (`usePhotoPicker`): Choose from photos, Take a photo, Get
+  photo from recipe link (only if the recipe has a source link), Remove photo.
+  Web-link imports download the page's photo automatically (see below). On the
+  recipe page a change is saved immediately; in the edit form it is saved with
+  the recipe.
+- **Finding a page's photo.** `importers/imageUrl.ts` is pure and tested: it
+  reads the recipe's own `image` from the page's JSON-LD (a string, an
+  ImageObject, or a list), falling back to `og:image` / `twitter:image`;
+  relative addresses are resolved and `http` is upgraded to `https`. A missing
+  or failed photo never blocks an import.
+- **Existing recipes.** Data > "Get photos from saved links" walks every recipe
+  that has a source link and no photo, one at a time (20 s timeout each, with a
+  Stop button). Recipes without a saved link can only get a photo by hand. There
+  is **no photo lookup by recipe name**: that needs an online photo service,
+  which would break the "no third parties, nothing collected" privacy stance.
+- **Clean-up.** Files are never deleted at the moment of an edit (a scaled TEMP
+  copy shares its parent's file). `sweepOrphanPhotos` removes files no recipe
+  points to: once at launch (`PhotoSweeper` in the root layout; files younger
+  than an hour are kept, because a form may still be open) and immediately
+  after Restore and Delete all.
+- **Sharing.** The PDF and the printout embed the photo as a data address;
+  plain text never does. **Backups** include each photo as base64 (formatVersion
+  3), so the file is larger; scaled TEMP copies do not repeat it and get their
+  parent's photo back on restore.
+- **Permissions.** `expo-image-picker` is configured in `app.config.js` with
+  the camera and photo-library purpose texts (no microphone). The photo picker
+  gives the app only the photo you choose. New native modules, so this needs a
+  new build, not a reload.
+
 ### Sharing
 
 The **Share** button on a recipe opens a menu: **Share as text**, **Share as
 PDF**, **Print**. It shares exactly what is on screen (the current scaled
 servings and your Metric / Standard setting), without the "(TEMP)" suffix.
+  The PDF and print also include the recipe photo; plain text does not.
 
 - **Text** goes through React Native's `Share`, so the phone's own share sheet
   offers Messages, Mail, Messenger, Facebook, Notes, AirDrop, and so on.
@@ -487,19 +538,23 @@ Everything lives only on the phone, so the Data screen can export it all.
   the user confirms, then `restoreBackup` **replaces everything in a single
   transaction**. Ids are remapped on the way in (and `parentId` links fixed in
   a second pass), so a bad file changes nothing.
+- Recipe **photos** are included as base64 JPEG (`photo` on each recipe). They
+  are written to files first and linked after the database transaction; any
+  leftovers from a failed restore are swept at next launch.
 - The meal plan is included; `recipeId`s are remapped like everything else.
   Bad plan rows in a file are skipped rather than failing the restore.
 - Because ids change on restore, **Recently viewed history is cleared** by
   restore and by "Delete all recipes".
 
-Format (`formatVersion: 2`; version 1 files still restore, with an empty meal plan):
+Format (`formatVersion: 3`; version 1 files still restore with an empty meal plan, version 1 and 2 files restore without photos):
 
 ```
 { app: "cooking-base", formatVersion, exportedAt,
   categories: [{ id, name, sortOrder, isDefault }],
   recipes: [{ id, categoryId, title, servings, ingredients: [...],
               instructions: [...], notes, sourceUrl, isFavorite, isTemp,
-              parentId, tags: [...], createdAt, updatedAt }],
+              parentId, tags: [...], photo (base64 or null),
+              createdAt, updatedAt }],
   mealPlan: [{ date, kind, recipeId, label, side, status, locked }] }
 ```
 
@@ -700,7 +755,8 @@ Current status, as of this writing:
   `https://jharvey-kcgs.github.io/cooking-base/privacy.html`; the support page
   is `.../cooking-base/`). Those pages must exist and load before submission.
   The app collects no user data at all; the only network requests are the
-  imports you start yourself. Update PRIVACY.md, the About screen, the FAQ, and
+  imports and photo downloads you start yourself. Camera and photo permission
+  texts are in `app.config.js` (recipe photos). Update PRIVACY.md, the About screen, the FAQ, and
   the store info together whenever data handling changes (a notification
   reminder, for example, changes the permissions story).
 - **Before submitting:** run through the checklist in
@@ -750,7 +806,8 @@ Release build.
   engine and a real cookbook document, but no test suite is checked in yet.
 
 **Cut or parked**
-- Photo import (cut), in-app web search / browser (cut).
+- Importing a recipe from a photo of a page (OCR) (cut), in-app web search / browser (cut).
+- Looking up recipe photos by name (not planned: needs a third-party photo service).
 - Grocery list (left out for good).
 - Cloud sync / accounts (maybe iCloud, later) and share-by-link (needs a
   backend).

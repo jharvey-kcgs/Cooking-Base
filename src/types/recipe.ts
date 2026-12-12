@@ -16,10 +16,12 @@ export type RecipeInput = {
   instructions: string[];
   notes: string;
   sourceUrl: string | null;
+  imageFile?: string | null; // name of the photo file; undefined = leave as is when updating
 };
 
 export type Recipe = RecipeInput & {
   id: number;
+  imageFile: string | null;
   isFavorite: boolean;
   isTemp: boolean;
   parentId: number | null;
@@ -32,6 +34,7 @@ export type RecipeSummary = {
   title: string;
   servings: number;
   isFavorite: boolean;
+  imageFile: string | null;
 };
 
 // What the importers return: raw text lines for the user to review
@@ -43,4 +46,6 @@ export type ImportedRecipe = {
   instructions: string[];
   notes: string;
   sourceUrl: string | null;
+  imageUrl?: string | null; // photo address found on the page (web import only)
+  imageFile?: string | null; // set by the import screen once that photo is downloaded
 };

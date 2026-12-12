@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 export const DB_NAME = 'cooking-base.db';
 
 // Bump this and add an `if (version === N)` block in migrateDb for every schema change.
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 export const DEFAULT_CATEGORIES = [
   'Breakfast',
@@ -80,6 +80,12 @@ CREATE TABLE meal_plan (
 CREATE INDEX idx_meal_plan_recipe ON meal_plan(recipeId);
 `;
 
+// v3: one optional photo per recipe. Only the file name is stored (the file lives in
+// the app's "photos" folder), because the app's folder path can change between updates.
+export const SCHEMA_V3 = `
+ALTER TABLE recipes ADD COLUMN imageFile TEXT;
+`;
+
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
   // Foreign keys are a per-connection setting, so this runs on every launch.
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -108,6 +114,13 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
       await txn.execAsync(SCHEMA_V2);
     });
     version = 2;
+  }
+
+  if (version === 2) {
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await txn.execAsync(SCHEMA_V3);
+    });
+    version = 3;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

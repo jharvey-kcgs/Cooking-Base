@@ -67,6 +67,15 @@ module.exports = ({ config }) => ({
       },
     ],
     [
+      'expo-image-picker',
+      {
+        // Shown by iOS the first time the person adds a recipe photo.
+        photosPermission: 'Cooking Base reads the photo you choose so it can be shown with your recipe. Photos stay on this phone.',
+        cameraPermission: 'Cooking Base uses the camera only when you tap "Take a photo" for a recipe. Photos stay on this phone.',
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',

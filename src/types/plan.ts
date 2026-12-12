@@ -14,4 +14,5 @@ export type PlanNight = {
   status: NightStatus;
   locked: boolean;
   recipeTitle: string | null; // the recipe's current title, if it still exists
+  recipeImage?: string | null; // the recipe's photo file name, if it has one
 };

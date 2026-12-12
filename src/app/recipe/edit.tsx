@@ -4,6 +4,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
+import { RecipePhoto } from '@/components/RecipePhoto';
+import { usePhotoPicker } from '@/components/usePhotoPicker';
 import { ThemedInput } from '@/components/ThemedInput';
 import { listCategories, type Category } from '@/db/categories';
 import { createRecipe, getRecipe, updateRecipe } from '@/db/recipes';
@@ -33,6 +35,8 @@ export default function EditRecipeScreen() {
   const [steps, setSteps] = useState<string[]>(['']);
   const [notes, setNotes] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
+  // undefined would mean "untouched"; the form always knows the photo, so it is string | null.
+  const [imageFile, setImageFile] = useState<string | null>(null);
   const [tagText, setTagText] = useState('');
   const [knownTags, setKnownTags] = useState<TagCount[]>([]);
 
@@ -57,6 +61,7 @@ export default function EditRecipeScreen() {
         setSteps(recipe.instructions.length ? recipe.instructions : ['']);
         setNotes(recipe.notes);
         setSourceUrl(recipe.sourceUrl ?? '');
+        setImageFile(recipe.imageFile);
         const savedTags = await getRecipeTags(db, editingId);
         if (!active) return;
         setTagText(savedTags.join(', '));
@@ -69,6 +74,7 @@ export default function EditRecipeScreen() {
           setSteps(draft.instructions.length ? draft.instructions : ['']);
           setNotes(draft.notes);
           setSourceUrl(draft.sourceUrl ?? '');
+          setImageFile(draft.imageFile ?? null);
         }
       }
       setReady(true);
@@ -77,6 +83,11 @@ export default function EditRecipeScreen() {
       active = false;
     };
   }, [db, editingId]);
+
+  const { busy: photoBusy, openMenu: openPhotoMenu } = usePhotoPicker({
+    sourceUrl: sourceUrl.trim() || null,
+    onChange: setImageFile,
+  });
 
   const updateAt = (list: string[], set: (v: string[]) => void, index: number, text: string) =>
     set(list.map((item, i) => (i === index ? text : item)));
@@ -103,6 +114,7 @@ export default function EditRecipeScreen() {
         instructions: steps.map((s) => s.trim()).filter(Boolean),
         notes: notes.trim(),
         sourceUrl: sourceUrl.trim() || null,
+        imageFile,
       };
 
       if (editingId !== null) {
@@ -133,6 +145,20 @@ export default function EditRecipeScreen() {
       automaticallyAdjustKeyboardInsets
     >
       <Stack.Screen options={{ title: editingId !== null ? 'Edit recipe' : 'New recipe' }} />
+
+      <Pressable
+        onPress={() => openPhotoMenu(!!imageFile)}
+        disabled={photoBusy}
+        accessibilityRole="button"
+        accessibilityLabel={imageFile ? 'Change recipe photo' : 'Add recipe photo'}
+      >
+        <RecipePhoto file={imageFile} style={styles.photo} iconSize={44} />
+        <View style={[styles.photoBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>
+            {photoBusy ? 'Working…' : imageFile ? 'Change photo' : '+ Add photo'}
+          </Text>
+        </View>
+      </Pressable>
 
       {label('TITLE')}
       <ThemedInput value={title} onChangeText={setTitle} placeholder="Recipe title" />
@@ -278,6 +304,8 @@ export default function EditRecipeScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 10, paddingBottom: 60 },
+  photo: { width: '100%', aspectRatio: 1.6, borderRadius: 14 },
+  photoBadge: { position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   label: { fontSize: 12, fontWeight: '600', marginTop: 10, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },

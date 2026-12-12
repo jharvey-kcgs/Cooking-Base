@@ -65,6 +65,22 @@ const FAQ: { q: string; a: string }[] = [
     a: 'On the Meal Plan screen tap Share, then choose text, PDF, or Print. It is the same list you see on screen, so you can send it to a partner.',
   },
   {
+    q: 'How do I add a photo to a recipe?',
+    a: 'Open the recipe and tap the photo area at the top (or "+ Add photo"). Choose a photo from your library, take one with the camera, or, if the recipe has a saved source link, get the photo from that page. It is saved right away. You can also change it from the Edit screen, and Remove photo is in the same menu. Photos are shrunk when added, so they do not use much space.',
+  },
+  {
+    q: 'Do imported recipes get a photo?',
+    a: 'Yes. When you import from a web link, the recipe\'s main photo is downloaded from that page too. If a page has no usable photo, the recipe is still imported and you can add a photo yourself. Recipes from a Google Doc, pasted text, or a whole cookbook import have no photo until you add one.',
+  },
+  {
+    q: 'Can the app add photos to all my existing recipes at once?',
+    a: 'Partly. Under Data, "Get photos from saved links" opens the source link saved on each recipe and downloads its photo, one at a time. It can only help recipes that have a saved source link. The app does not look up photos by recipe name, so for the rest, open the recipe and add one yourself.',
+  },
+  {
+    q: 'Are photos shared and backed up?',
+    a: 'Photos are included in the PDF and the printout when you share a recipe, but not in plain text. Backups include your photos, so the backup file is larger and takes longer to export. Photos stay on your phone; the app does not upload them anywhere.',
+  },
+  {
     q: 'How do I search for a recipe?',
     a: 'Use the search bar on the Home screen. It looks through titles, ingredients, notes, categories, and tags, and every word you type has to match, so "chicken beans" finds recipes with both. Results update as you type.',
   },
@@ -102,7 +118,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do I back up my recipes?',
-    a: 'Go to Data and tap Export backup, then save the file to Files, AirDrop it, or email it to yourself. To restore, tap Restore from backup and choose that file. Restoring replaces everything currently in the app. You can also use this to move your recipes to a new phone.',
+    a: 'Go to Data and tap Export backup, then save the file to Files, AirDrop it, or email it to yourself. Your recipe photos are included. To restore, tap Restore from backup and choose that file. Restoring replaces everything currently in the app. You can also use this to move your recipes to a new phone.',
   },
   {
     q: 'How do I switch between light and dark?',
