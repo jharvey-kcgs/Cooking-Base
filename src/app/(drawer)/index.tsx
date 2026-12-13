@@ -132,7 +132,7 @@ export default function HomeScreen() {
           contentContainerStyle={styles.chips}
         >
           {chip('♥ Favorites', favoritesOnly, () => setFavoritesOnly((f) => !f), 'fav')}
-          {chip('No photo', noPhotoOnly, () => setNoPhotoOnly((f) => !f), 'nophoto')}
+          {chip('📷 Recipe Photo Needed', noPhotoOnly, () => setNoPhotoOnly((f) => !f), 'nophoto')}
           {tags.map((t) => chip(t.name, selectedTags.includes(t.name), () => toggleTag(t.name), `tag-${t.id}`))}
         </ScrollView>
 

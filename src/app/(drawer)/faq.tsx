@@ -74,7 +74,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do I find a photo for a recipe that does not have one?',
-    a: 'On a recipe without a photo you will see "Find a photo online". It opens an image search for that recipe in your browser. Press and hold a picture, tap Save to Photos, come back to the app, tap the photo area, and choose it. The button disappears once the recipe has a photo. To see which recipes still need one, tap the "No photo" chip on the Home screen.',
+    a: 'On a recipe without a photo you will see "Find a photo online". It opens an image search for that recipe in your browser. Press and hold a picture, tap Save to Photos, come back to the app, tap the photo area, and choose it. The button disappears once the recipe has a photo. To see which recipes still need one, tap the "📷 Recipe Photo Needed" chip next to Favorites on the Home screen.',
   },
   {
     q: 'Can the app add photos to all my existing recipes at once?',

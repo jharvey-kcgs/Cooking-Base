@@ -490,7 +490,7 @@ recipe with no photo shows a neutral plate icon so the lists line up.
   (`FindPhotoButton`, also in the edit form) that opens a Google image search for
   `<title> recipe` in the browser via `Linking` (`photoSearch.ts`, pure and
   tested); the person saves a picture and picks it. The app itself calls no
-  photo service. A **No photo** chip next to Favorites on Home lists the recipes
+  photo service. A **📷 Recipe Photo Needed** chip next to Favorites on Home lists the recipes
   that still need one (`noPhotoOnly` in `searchRecipes`; scaled TEMP copies are
   left out, and a recipe drops off the list as soon as it gets a photo).
 - **Existing recipes.** Data > "Get photos from saved links" walks every recipe
