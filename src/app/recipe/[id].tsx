@@ -13,6 +13,7 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
+import { FindPhotoButton } from '@/components/FindPhotoButton';
 import { RecipePhoto } from '@/components/RecipePhoto';
 import { usePhotoPicker } from '@/components/usePhotoPicker';
 import { getCategory } from '@/db/categories';
@@ -227,6 +228,7 @@ export default function RecipeScreen() {
           </Text>
         </View>
       </Pressable>
+      {!recipe.imageFile ? <FindPhotoButton title={recipe.title} /> : null}
 
       <Text style={[styles.title, { color: colors.text }]}>{recipe.title}</Text>
       <Text style={[styles.meta, { color: colors.textMuted }]}>
@@ -337,10 +339,10 @@ export default function RecipeScreen() {
 const styles = StyleSheet.create({
   container: { padding: 20, paddingBottom: 60 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  photoWrap: { marginBottom: 14 },
+  photoWrap: { marginBottom: 6 },
   photo: { width: '100%', aspectRatio: 1.6, borderRadius: 14 },
   photoBadge: { position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 28, fontWeight: '700' },
+  title: { fontSize: 28, fontWeight: '700', marginTop: 8 },
   meta: { marginTop: 4, fontSize: 15 },
   heading: { fontSize: 12, fontWeight: '600', marginTop: 24, marginBottom: 8 },
   body: { fontSize: 16, lineHeight: 24, marginBottom: 4 },

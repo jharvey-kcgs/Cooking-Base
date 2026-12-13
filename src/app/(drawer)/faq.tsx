@@ -73,8 +73,12 @@ const FAQ: { q: string; a: string }[] = [
     a: 'Yes. When you import from a web link, the recipe\'s main photo is downloaded from that page too. If a page has no usable photo, the recipe is still imported and you can add a photo yourself. Recipes from a Google Doc, pasted text, or a whole cookbook import have no photo until you add one.',
   },
   {
+    q: 'How do I find a photo for a recipe that does not have one?',
+    a: 'On a recipe without a photo you will see "Find a photo online". It opens an image search for that recipe in your browser. Press and hold a picture, tap Save to Photos, come back to the app, tap the photo area, and choose it. The button disappears once the recipe has a photo. To see which recipes still need one, tap the "No photo" chip on the Home screen.',
+  },
+  {
     q: 'Can the app add photos to all my existing recipes at once?',
-    a: 'Partly. Under Data, "Get photos from saved links" opens the source link saved on each recipe and downloads its photo, one at a time. It can only help recipes that have a saved source link. The app does not look up photos by recipe name, so for the rest, open the recipe and add one yourself.',
+    a: 'Partly. Under Data, "Get photos from saved links" opens the source link saved on each recipe and downloads its photo, one at a time. It can only help recipes that have a saved source link. The app does not look up photos by recipe name, so for the rest, use "Find a photo online" on the recipe or add one yourself.',
   },
   {
     q: 'Are photos shared and backed up?',

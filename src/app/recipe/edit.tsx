@@ -4,6 +4,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { AppButton } from '@/components/AppButton';
+import { FindPhotoButton } from '@/components/FindPhotoButton';
 import { RecipePhoto } from '@/components/RecipePhoto';
 import { usePhotoPicker } from '@/components/usePhotoPicker';
 import { ThemedInput } from '@/components/ThemedInput';
@@ -159,6 +160,7 @@ export default function EditRecipeScreen() {
           </Text>
         </View>
       </Pressable>
+      {!imageFile && title.trim() ? <FindPhotoButton title={title} /> : null}
 
       {label('TITLE')}
       <ThemedInput value={title} onChangeText={setTitle} placeholder="Recipe title" />

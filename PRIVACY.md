@@ -78,6 +78,12 @@ your photo library on its own.
 
 - **Choose from photos** opens the iOS photo picker. The app receives only the
   one photo you pick.
+- **Find a photo online** (shown only on recipes without a photo) opens your
+  browser to an image search for the recipe's title. That is an ordinary web
+  search made by your browser and handled by the search site under its own
+  privacy practices; Cooking Base sends nothing and sees nothing of it. Any
+  picture you save goes into your own photo library first, then you choose it
+  in the app.
 - **Take a photo** asks for camera permission the first time and uses the
   camera only while you are taking that picture. You can turn the permission off
   in the iPhone Settings app.

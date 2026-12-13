@@ -184,6 +184,7 @@ src/
     RecipeRow.tsx                   Recipe card (thumbnail, title, meta) used by Home lists, search, categories
     RecipePhoto.tsx                 A recipe photo, or a neutral plate when there is none
     usePhotoPicker.ts               The add / change / remove photo menu (recipe page + edit form)
+    FindPhotoButton.tsx             "Find a photo online" (only on recipes without a photo)
     PlaceholderScreen.tsx           Simple centered title (kept for new stubs)
 
   db/
@@ -208,6 +209,7 @@ src/
     backupFiles.ts                  The thin file + share-sheet + picker layer
     recipeText.ts                   Pure builders: share text, printable HTML, PDF file name
     shareRecipe.ts                  Thin layer: share text / PDF / print (recipes and plans)
+    photoSearch.ts                  Pure: image-search address for "Find a photo online"
     photos.ts                       Thin layer: choose / take / download / shrink / store recipe photos, sweep unused files
     dates.ts                        Timezone-safe YYYY-MM-DD helpers
     mealSuggest.ts                  Pure suggestion engine (rank, no repeats, out nights)
@@ -484,6 +486,13 @@ recipe with no photo shows a neutral plate icon so the lists line up.
   ImageObject, or a list), falling back to `og:image` / `twitter:image`;
   relative addresses are resolved and `http` is upgraded to `https`. A missing
   or failed photo never blocks an import.
+- **No photo yet.** Recipes without a photo show a **Find a photo online** button
+  (`FindPhotoButton`, also in the edit form) that opens a Google image search for
+  `<title> recipe` in the browser via `Linking` (`photoSearch.ts`, pure and
+  tested); the person saves a picture and picks it. The app itself calls no
+  photo service. A **No photo** chip next to Favorites on Home lists the recipes
+  that still need one (`noPhotoOnly` in `searchRecipes`; scaled TEMP copies are
+  left out, and a recipe drops off the list as soon as it gets a photo).
 - **Existing recipes.** Data > "Get photos from saved links" walks every recipe
   that has a source link and no photo, one at a time (20 s timeout each, with a
   Stop button). Recipes without a saved link can only get a photo by hand. There

@@ -24,6 +24,7 @@ export default function HomeScreen() {
 
   const [query, setQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [noPhotoOnly, setNoPhotoOnly] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const [tags, setTags] = useState<TagCount[]>([]);
@@ -34,7 +35,7 @@ export default function HomeScreen() {
   // Bumped on every focus so search results refresh after edits elsewhere.
   const [refresh, setRefresh] = useState(0);
 
-  const filtering = query.trim() !== '' || favoritesOnly || selectedTags.length > 0;
+  const filtering = query.trim() !== '' || favoritesOnly || noPhotoOnly || selectedTags.length > 0;
   const totalRecipes = categories.reduce((sum, c) => sum + c.recipeCount, 0);
 
   useFocusEffect(
@@ -67,7 +68,7 @@ export default function HomeScreen() {
     if (!filtering) return;
     let active = true;
     const timer = setTimeout(() => {
-      searchRecipes(db, { query, favoritesOnly, tags: selectedTags }).then((rows) => {
+      searchRecipes(db, { query, favoritesOnly, noPhotoOnly, tags: selectedTags }).then((rows) => {
         if (active) setResults(rows);
       });
     }, 150);
@@ -75,7 +76,7 @@ export default function HomeScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [db, filtering, query, favoritesOnly, selectedTags, refresh]);
+  }, [db, filtering, query, favoritesOnly, noPhotoOnly, selectedTags, refresh]);
 
   const toggleTag = (name: string) =>
     setSelectedTags((sel) => (sel.includes(name) ? sel.filter((s) => s !== name) : [...sel, name]));
@@ -83,6 +84,7 @@ export default function HomeScreen() {
   const clearFilters = () => {
     setQuery('');
     setFavoritesOnly(false);
+    setNoPhotoOnly(false);
     setSelectedTags([]);
   };
 
@@ -130,6 +132,7 @@ export default function HomeScreen() {
           contentContainerStyle={styles.chips}
         >
           {chip('♥ Favorites', favoritesOnly, () => setFavoritesOnly((f) => !f), 'fav')}
+          {chip('No photo', noPhotoOnly, () => setNoPhotoOnly((f) => !f), 'nophoto')}
           {tags.map((t) => chip(t.name, selectedTags.includes(t.name), () => toggleTag(t.name), `tag-${t.id}`))}
         </ScrollView>
 

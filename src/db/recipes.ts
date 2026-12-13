@@ -204,6 +204,7 @@ export type SearchOptions = {
   query?: string;
   favoritesOnly?: boolean;
   tags?: string[]; // recipe must have every one of these
+  noPhotoOnly?: boolean; // only recipes without a photo (scaled TEMP copies are left out)
 };
 
 const likeEscape = (s: string) => `%${s.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
@@ -212,7 +213,7 @@ const likeEscape = (s: string) => `%${s.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 // or tags. Favorites and tag filters narrow the result further.
 export async function searchRecipes(
   db: SQLiteDatabase,
-  { query = '', favoritesOnly = false, tags = [] }: SearchOptions,
+  { query = '', favoritesOnly = false, tags = [], noPhotoOnly = false }: SearchOptions,
 ): Promise<RecipeListItem[]> {
   const terms = query.trim().split(/\s+/).filter(Boolean).slice(0, 8);
   const where: string[] = [];
@@ -229,6 +230,7 @@ export async function searchRecipes(
     params.push(like, like, like, like, like);
   }
   if (favoritesOnly) where.push('r.isFavorite = 1');
+  if (noPhotoOnly) where.push('r.imageFile IS NULL AND r.isTemp = 0');
   for (const tag of tags) {
     where.push(`EXISTS (SELECT 1 FROM recipe_tags rt JOIN tags t ON t.id = rt.tagId
                         WHERE rt.recipeId = r.id AND t.name = ? COLLATE NOCASE)`);
